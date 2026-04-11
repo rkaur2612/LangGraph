@@ -1,6 +1,6 @@
-TOPICS COVERED
+LangGraph Concepts
 
-Langgraph Execution Model Steps
+## Langgraph Execution Model Steps
 
 1. LLM Workflows - Workflow that uses LLM in therir execution
   
@@ -56,3 +56,29 @@ TYPES
      C --> A
      B -- "Approved" --> D[End]
    ```
+
+
+## Persistence in LangGraph
+
+**Persistence** is the ability of a graph to save its state (snapshots) at every step of execution. It allows a workflow to "remember" its progress, making it possible to pause, resume, or recover from failures.
+
+### Core Concepts
+- **Checkpointer**: Think of this as the **"Save Button"**. It is a database (like SQLite or Postgres) that automatically captures a snapshot of the graph's state after every node execution.
+- **Threads**: Think of these as **"Save Slots"**. A thread is a unique ID used to separate different conversations or tasks. By providing a `thread_id`, you tell LangGraph which specific state history to load.
+
+### Benefits
+1. **Short-term Memory**: Easily maintain chat history across multiple turns without manually passing messages back and forth.
+2. **Human-in-the-loop**: Pause the graph to wait for human approval or input before continuing to the next node.
+3. **Time Travel**: Rewind the graph to a previous state, modify the input, and re-run from that point (useful for debugging or "undo" features).
+4. **Fault Tolerance**: If the server crashes or an API call fails, the graph can resume from the last successful checkpoint instead of starting from scratch.
+
+**Quick Implementation:**
+```python
+from langgraph.checkpoint.memory import MemorySaver
+
+memory = MemorySaver() # The checkpointer
+config = {"configurable": {"thread_id": "1"}} # The thread
+
+graph = workflow.compile(checkpointer=memory)
+graph.invoke(input_data, config)
+```
